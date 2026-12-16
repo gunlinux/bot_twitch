@@ -1,6 +1,6 @@
 #!/bin/bash
 
-REPO_DIR="/home/loki/projects/gunlinuxbot"
+REPO_DIR="/home/loki/projects/bot/bot_twitch"
 BRANCH="main"
 
 # Navigate to the repository directory
@@ -14,11 +14,8 @@ git reset --hard origin/$BRANCH
 # e.g., npm install, yarn install for Node.js projects
 
 # Restart services using sudo
-sudo systemctl restart donats_getter
-sudo systemctl restart donats_worker
-sudo systemctl restart retwitch_getter
-sudo systemctl restart retwitch_sender
-sudo systemctl restart retwitch_worker
-sudo systemctl restart beer_consumer
+sudo systemctl restart bot@twitch_getter
+sudo systemctl restart bot@twitch_sender
+sudo systemctl restart bot@twitch_worker
 
 echo "Deployment completed successfully."
