@@ -32,7 +32,7 @@ def logger_setup(name: str) -> logging.Logger:
             integrations=[
                 LoggingIntegration(
                     level=logging.INFO,
-                    event_level=logging.ERROR,
+                    event_level=logging.WARNING,
                 ),
             ],
         )
