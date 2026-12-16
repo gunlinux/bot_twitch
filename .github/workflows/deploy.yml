@@ -1,16 +1,28 @@
 name: Deploy to Server
 
+# Fires when the "Python Code quality" workflow passes on main: run
+# .github/deploy.sh on gunlinux.ru over SSH (fast-forwards the checkout and
+# restarts the three bot@twitch_* units).
+
 on:
-  push:
-    branches:
-      - main  # or any other branch you want to deploy from
+  workflow_run:
+    workflows: ["Python Code quality"]
+    branches: [main]
+    types:
+      - completed
+
+permissions:
+  contents: read
 
 jobs:
   deploy:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.event.workflow_run.head_sha }}
 
     - name: Set up SSH
       uses: webfactory/ssh-agent@v0.9.0
