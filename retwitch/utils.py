@@ -1,6 +1,9 @@
 import logging
 import os
+
+import sentry_sdk
 from dotenv import load_dotenv
+from sentry_sdk.integrations.logging import LoggingIntegration
 
 
 def logger_setup(name: str) -> logging.Logger:
@@ -21,6 +24,18 @@ def logger_setup(name: str) -> logging.Logger:
     default_format = '[%(asctime)s] %(name)-18s [%(levelname)s] %(message)s'
     log_format = os.getenv('LOG_FORMAT', default_format)
     log_formatter = logging.Formatter(log_format)
+    sentry_dsn = os.getenv("SENTRY_DSN", "")
+    if sentry_dsn and not os.getenv("TESTING", "0"):
+        sentry_sdk.init(
+            dsn=sentry_dsn,
+            environment="production",
+            integrations=[
+                LoggingIntegration(
+                    level=logging.INFO,
+                    event_level=logging.ERROR,
+                ),
+            ],
+        )
 
     log_level_raw = os.getenv('LOG_LEVEL', None)
     if log_level_raw and log_level_raw.isdigit():
