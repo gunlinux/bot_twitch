@@ -180,7 +180,7 @@ class BotClient:
                                 'Mapping[str, str]',
                                 EventSchema().load(json.loads(mssg.data)),
                             )
-                        except Exception as e:  # noqa: BLE001
+                        except Exception as e:
                             logger.warning('cant load event %s', mssg.data, exc_info=e)
                             continue
                         await self.process_event(event)

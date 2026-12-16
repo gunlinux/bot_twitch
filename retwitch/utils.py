@@ -24,11 +24,11 @@ def logger_setup(name: str) -> logging.Logger:
     default_format = '[%(asctime)s] %(name)-18s [%(levelname)s] %(message)s'
     log_format = os.getenv('LOG_FORMAT', default_format)
     log_formatter = logging.Formatter(log_format)
-    sentry_dsn = os.getenv("SENTRY_DSN", "")
-    if sentry_dsn and not os.getenv("TESTING", "0"):
+    sentry_dsn = os.getenv('SENTRY_DSN', '')
+    if sentry_dsn and not os.getenv('TESTING', '0'):
         sentry_sdk.init(
             dsn=sentry_dsn,
-            environment="production",
+            environment='production',
             integrations=[
                 LoggingIntegration(
                     level=logging.INFO,
