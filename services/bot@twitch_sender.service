@@ -1,20 +1,21 @@
 [Unit]
-Description=Gunlinuxbot Twitch Sender Service
-After=network.target
+Description=Gunlinuxbot Twitch Sender Service (docker)
+After=network.target docker.service
+Requires=docker.service
 
 [Service]
-User=loki
-WorkingDirectory=/home/loki/projects/bot/bot_twitch
-ExecStart=/home/loki/.local/bin/uv run retwitch_sender.py
 Restart=always
-Environment="PATH=/usr/local/bin:/usr/bin:/bin:/home/loki/.local/bin"
-Environment="SSL_CERT_FILE=/home/loki/cacert.pem"
-Environment="REQUESTS_CA_BUNDLE=/home/loki/cacert.pem"
-
-
-
-
+RestartSec=5
+ExecStartPre=-/usr/bin/docker rm -f twitch-sender
+ExecStart=/usr/bin/docker run --rm --name twitch-sender --network host \
+  --env-file /home/loki/projects/bot/bot_twitch/.env \
+  -e TOKEN_FILE=/data/tokens.json \
+  -e CHANNEL_TOKEN_FILE=/data/channels_tokens.json \
+  -e FILE_LOG= \
+  -v /home/loki/projects/bot/bot_twitch/data:/data \
+  gunlinuxloki/bot_twitch:@IMAGE_TAG@ \
+  python retwitch_sender.py
+ExecStop=/usr/bin/docker stop twitch-sender
 
 [Install]
 WantedBy=multi-user.target
-

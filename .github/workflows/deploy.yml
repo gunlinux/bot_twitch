@@ -1,10 +1,12 @@
 name: Deploy to Server
 
-# Fires when the "Python Code quality" workflow passes on main: run
-# .github/deploy.sh on gunlinux.ru over SSH (fast-forwards the checkout and
-# restarts the three bot@twitch_* units).
+# Fires when the "Python Code quality" workflow passes on main: build the
+# Docker image, push it to Docker Hub tagged with the commit short SHA (plus
+# `latest`), then run .github/deploy.sh on gunlinux.ru over SSH (pulls that
+# exact tag and restarts the three bot@twitch_* container units).
 
 on:
+  workflow_dispatch:
   workflow_run:
     workflows: ["Python Code quality"]
     branches: [main]
@@ -14,22 +16,53 @@ on:
 permissions:
   contents: read
 
+env:
+  IMAGE: gunlinuxloki/bot_twitch
+
 jobs:
-  deploy:
-    if: github.event.workflow_run.conclusion == 'success'
+  build-and-deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: ${{ github.event.workflow_run.head_sha }}
+      - name: Checkout the tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-    - name: Set up SSH
-      uses: webfactory/ssh-agent@v0.9.0
-      with:
-          ssh-private-key: |
-            ${{ secrets.PRIVATE_KEY_SSH }}
+      - name: Compute image tag
+        id: tag
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: echo "sha7=${RUN_SHA:0:7}" >> "$GITHUB_OUTPUT"
 
-    - name: Deploy to Server
-      run: |
-        ssh -o "StrictHostKeyChecking=no" -p 187 "loki@gunlinux.ru" 'bash -s' < .github/deploy.sh
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ steps.tag.outputs.sha7 }}
+            ${{ env.IMAGE }}:latest
+
+      - name: Set up SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.PRIVATE_KEY_SSH }}
+
+      - name: Deploy to server
+        env:
+          DEPLOY_TAG: ${{ steps.tag.outputs.sha7 }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          ssh -o StrictHostKeyChecking=no -p 187 "$DEPLOY_HOST" \
+            "DEPLOY_TAG=$DEPLOY_TAG bash -s" < .github/deploy.sh

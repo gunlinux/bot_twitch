@@ -165,3 +165,4 @@ local_events/scripts/*_task.py
 .aider*
 *.db
 *.json
+data/
