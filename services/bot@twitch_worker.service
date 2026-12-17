@@ -15,7 +15,7 @@ ExecStart=/usr/bin/docker run --rm --name twitch-worker --network host \
   -v /home/loki/projects/bot/bot_twitch/data:/data \
   -v /home/loki/projects/bot/bot_twitch/commands:/app/commands:ro \
   gunlinuxloki/bot_twitch:@IMAGE_TAG@ \
-  python retwitch_worker.py
+  bot_twitch worker
 ExecStop=/usr/bin/docker stop twitch-worker
 
 [Install]

@@ -14,7 +14,7 @@ ExecStart=/usr/bin/docker run --rm --name twitch-sender --network host \
   -e FILE_LOG= \
   -v /home/loki/projects/bot/bot_twitch/data:/data \
   gunlinuxloki/bot_twitch:@IMAGE_TAG@ \
-  python retwitch_sender.py
+  bot_twitch sender
 ExecStop=/usr/bin/docker stop twitch-sender
 
 [Install]
