@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex};
 use anyhow::Result;
 use rusqlite::{params, Connection, OptionalExtension};
 
+use crate::db;
 use crate::token::TokenResponse;
 
 #[derive(Clone)]
@@ -69,8 +70,35 @@ impl TokenStore {
         if self.load()?.is_some() || !path.exists() {
             return Ok(());
         }
+        self.import_json(path)?;
+        Ok(())
+    }
+
+    /// Parse an old JSON token file and upsert it into SQLite (overwrites existing row).
+    /// Returns false when the file does not exist.
+    pub fn import_json(&self, path: &Path) -> Result<bool> {
+        if !path.exists() {
+            return Ok(false);
+        }
         let raw = std::fs::read_to_string(path)?;
         let token: TokenResponse = serde_json::from_str(&raw)?;
-        self.save(&token)
+        self.save(&token)?;
+        Ok(true)
     }
+}
+
+pub struct ImportOutcome {
+    pub bot: bool,
+    pub channel: bool,
+}
+
+pub fn import_token_files(
+    db_path: &Path,
+    bot_file: &Path,
+    channel_file: &Path,
+) -> Result<ImportOutcome> {
+    let conn = Arc::new(Mutex::new(db::open(db_path)?));
+    let bot = TokenStore::new(conn.clone(), "bot").import_json(bot_file)?;
+    let channel = TokenStore::new(conn, "channel").import_json(channel_file)?;
+    Ok(ImportOutcome { bot, channel })
 }
