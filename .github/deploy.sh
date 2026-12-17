@@ -32,8 +32,8 @@ git reset --hard "origin/$BRANCH"
 
 # Guard: refuse to run if the checkout lacks the deploy artifacts.
 for unit in "${UNITS[@]}"; do
-    if [ ! -f Dockerfile ] || [ ! -f "services/$unit.service" ]; then
-        echo "ERROR: origin/$BRANCH lacks Dockerfile or services/$unit.service — refusing to deploy." >&2
+    if [ ! -f rust/Dockerfile ] || [ ! -f "services/$unit.service" ]; then
+        echo "ERROR: origin/$BRANCH lacks rust/Dockerfile or services/$unit.service — refusing to deploy." >&2
         exit 1
     fi
 done
