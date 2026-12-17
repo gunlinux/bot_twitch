@@ -14,14 +14,14 @@ from retwitch.models.events import RetwitchEvent
 from retwitch import settings
 from retwitch.utils import logger_setup
 from retwitch.queue import retwitch_to_queue
-from requeue.fstream.publisher import NatsPublisher, Publisher
+from requeue.fstream.publisher import NatsPublisher
 
 
 logger = logger_setup(__name__)
 
 
 async def init_process(
-    publisher: Publisher,
+    publisher: NatsPublisher,
 ) -> Callable[[RetwitchEvent], Awaitable[None]]:
     async def process_mssg(event: RetwitchEvent) -> None:
         logger.info('processsing event: %s', event)
@@ -56,9 +56,7 @@ async def main():
     channel_token_manager.save_real_token()
 
     broker = NatsBroker(settings.NATS_URL)
-    publisher: Publisher = NatsPublisher(
-        broker=broker, subject=settings.TWITCH_EVENTS_SUBJECT
-    )
+    publisher = NatsPublisher(broker=broker, subject=settings.TWITCH_EVENTS_SUBJECT)
     handler = await init_process(publisher=publisher)
 
     bot = BotClient(
