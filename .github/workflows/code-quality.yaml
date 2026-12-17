@@ -1,41 +1,31 @@
-name: Python Code quality
+name: Rust CI
 
 on: [push]
 
 jobs:
-  lock_file:
+  fmt:
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: rust
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - run: uv lock --locked
-  linting:
+      - run: cargo fmt --check
+
+  clippy:
     runs-on: ubuntu-latest
-    needs: [lock_file]
+    defaults:
+      run:
+        working-directory: rust
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - run: uvx ruff check .
-  formating:
+      - run: cargo clippy --all-targets --locked -- -D warnings
+
+  test:
     runs-on: ubuntu-latest
-    needs: [lock_file]
+    defaults:
+      run:
+        working-directory: rust
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - run: uvx ruff format --check .
-
-  type_consistency:
-    runs-on: ubuntu-latest
-    needs: [lock_file]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - run: uv run pyright .
-
-
-
-
-
-
-
+      - run: cargo test --locked

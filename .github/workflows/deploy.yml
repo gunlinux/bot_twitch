@@ -1,6 +1,6 @@
 name: Deploy to Server
 
-# Fires when the "Python Code quality" workflow passes on main: build the
+# Fires when the "Rust CI" workflow passes on main: build the
 # Docker image, push it to Docker Hub tagged with the commit short SHA (plus
 # `latest`), then run .github/deploy.sh on gunlinux.ru over SSH (pulls that
 # exact tag and restarts the three bot@twitch_* container units).
@@ -8,7 +8,7 @@ name: Deploy to Server
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Python Code quality"]
+    workflows: ["Rust CI"]
     branches: [main]
     types:
       - completed
