@@ -18,7 +18,10 @@ impl TokenStore {
     }
 
     pub fn load(&self) -> Result<Option<TokenResponse>> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| anyhow::anyhow!("db lock poisoned: {e}"))?;
         let row = conn
             .query_row(
                 "SELECT access_token, expires_in, token_type, refresh_token, last_updated \
@@ -39,7 +42,10 @@ impl TokenStore {
     }
 
     pub fn save(&self, token: &TokenResponse) -> Result<()> {
-        let conn = self.conn.lock().unwrap();
+        let conn = self
+            .conn
+            .lock()
+            .map_err(|e| anyhow::anyhow!("db lock poisoned: {e}"))?;
         conn.execute(
             "INSERT INTO tokens(name, access_token, refresh_token, expires_in, token_type, last_updated) \
              VALUES(?1, ?2, ?3, ?4, ?5, ?6) \

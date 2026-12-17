@@ -144,7 +144,8 @@ async fn run_client(
                     session_id = Some(id.clone());
                     if need_subs {
                         if let Err(e) = create_subs(&api, &id, &owner_id, &bot_id, kind).await {
-                            tracing::warn!("create subs failed: {e}");
+                            tracing::warn!("create subs failed, reconnecting: {e}");
+                            break;
                         }
                         match api.get_subs().await {
                             Ok(subs) => {
@@ -156,7 +157,10 @@ async fn run_client(
                                     }
                                 }
                             }
-                            Err(e) => tracing::warn!("get subs failed: {e}"),
+                            Err(e) => {
+                                tracing::warn!("get subs failed, reconnecting: {e}");
+                                break;
+                            }
                         }
                         need_subs = false;
                     }

@@ -191,3 +191,90 @@ fn queue_structs_roundtrip() {
     let back: FQueueMessage = serde_json::from_str(&json).unwrap();
     assert_eq!(back.data.message.as_deref(), Some("!beer"));
 }
+
+#[test]
+fn follow_event_payload_is_empty_object() {
+    let ev = create_event_from_subevent(&sub(
+        "channel.follow",
+        json!({"user_id": "u1", "user_login": "l", "user_name": "Carol", "followed_at": "x"}),
+    ))
+    .unwrap();
+    let q = retwitch_to_queue(&ev, "retwitch_getter");
+    assert_eq!(q.data.event.unwrap(), json!({}));
+}
+
+#[test]
+fn chat_message_projects_python_event_fields() {
+    let ev = create_event_from_subevent(&sub(
+        "channel.chat.message",
+        json!({
+            "chatter_user_id": "u1",
+            "chatter_user_login": "l",
+            "chatter_user_name": "Dave",
+            "message": {"text": "!beer"},
+            "message_type": "text",
+            "reply": null,
+            "channel_points_custom_reward_id": "rw1"
+        }),
+    ))
+    .unwrap();
+    let q = retwitch_to_queue(&ev, "retwitch_getter");
+    assert_eq!(
+        q.data.event.unwrap(),
+        json!({
+            "text": "!beer",
+            "message_type": "text",
+            "reply": null,
+            "channel_points_custom_reward_id": "rw1"
+        })
+    );
+}
+
+#[test]
+fn custom_reward_projects_flat_fields() {
+    let ev = create_event_from_subevent(&sub(
+        "channel.channel_points_custom_reward_redemption.add",
+        json!({
+            "user_id": "u1",
+            "user_login": "l",
+            "user_name": "Bob",
+            "status": "unfulfilled",
+            "user_input": "hi",
+            "reward": {"title": "Hydrate", "cost": 100}
+        }),
+    ))
+    .unwrap();
+    let q = retwitch_to_queue(&ev, "retwitch_getter");
+    assert_eq!(
+        q.data.event.unwrap(),
+        json!({
+            "status": "unfulfilled",
+            "user_input": "hi",
+            "title": "Hydrate",
+            "cost": 100
+        })
+    );
+}
+
+#[test]
+fn watch_streak_projects_python_event_fields() {
+    let ev = create_event_from_subevent(&sub(
+        "channel.chat.notification",
+        json!({
+            "notice_type": "watch_streak",
+            "chatter_user_name": "Gina",
+            "system_message": "msg",
+            "watch_streak": {"watch_streak_months": 5}
+        }),
+    ))
+    .unwrap();
+    let q = retwitch_to_queue(&ev, "retwitch_getter");
+    assert_eq!(
+        q.data.event.unwrap(),
+        json!({
+            "notice_type": "watch_streak",
+            "system_message": "msg",
+            "streak": 5
+        })
+    );
+}

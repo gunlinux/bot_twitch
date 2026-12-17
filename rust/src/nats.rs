@@ -86,7 +86,7 @@ impl NatsBus {
                     },
                     Err(e) => {
                         tracing::warn!("bad nats payload: {e}");
-                        let _ = message.ack_with(AckKind::Nak(None)).await;
+                        let _ = message.ack_with(AckKind::Term).await;
                     }
                 }
             }

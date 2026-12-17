@@ -132,3 +132,31 @@ async fn admin_reset_reloads_markdown_only_for_admin() {
         Some("sources")
     );
 }
+
+#[tokio::test]
+async fn unknown_event_type_with_message_is_not_forwarded() {
+    let dir = tempdir().unwrap();
+    let (conn, mut reg) = setup(dir.path());
+    let msg = FQueueMessage {
+        event: "SOMETHING_FOREIGN".into(),
+        source: "other".into(),
+        data: FQueueEvent {
+            event_type: "SOMETHING_FOREIGN".into(),
+            billing_system: None,
+            user_name: Some("x".into()),
+            amount: None,
+            currency: None,
+            message: Some("should not appear in chat".into()),
+            event: None,
+        },
+    };
+    let out = handle_message(
+        &mut reg,
+        &conn,
+        &dir.path().join("commands"),
+        &msg,
+        "gunlinux",
+    )
+    .await;
+    assert!(out.is_none());
+}

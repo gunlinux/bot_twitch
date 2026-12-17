@@ -63,6 +63,17 @@ pub async fn handle_message(
         let event = from_queue_text(msg.data.user_name.as_deref().unwrap_or(""), &text);
         return registry.run(&text, &event).await.map(mssg_event);
     }
+    const KNOWN_NOTIFICATIONS: [&str; 6] = [
+        "CHANNEL_FOLLOW",
+        "CHANNEL_RAID",
+        "CHANNEL_SUBSCRIBE",
+        "CHANNEL_RESUBSCRIBE",
+        "CUSTOM_REWARD",
+        "CHANNEL_CHAT_NOTIFICATION",
+    ];
+    if !KNOWN_NOTIFICATIONS.contains(&msg.data.event_type.as_str()) {
+        return None;
+    }
     if let Some(message) = &msg.data.message {
         if !message.is_empty() {
             return Some(mssg_event(message.clone()));

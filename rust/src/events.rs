@@ -216,12 +216,47 @@ pub fn create_event_from_subevent(data: &Value) -> Option<RetwitchEvent> {
         }
     };
 
+    let projected = match event_type {
+        EventType::ChannelRaid => serde_json::json!({
+            "viewers": event.get("viewers").cloned().unwrap_or(Value::Null)
+        }),
+        EventType::CustomReward => serde_json::json!({
+            "status": str_of(&event, "status"),
+            "user_input": str_of(&event, "user_input"),
+            "title": event.get("reward").and_then(|r| r.get("title")).cloned().unwrap_or(Value::Null),
+            "cost": event.get("reward").and_then(|r| r.get("cost")).cloned().unwrap_or(Value::Null),
+        }),
+        EventType::ChannelFollow => serde_json::json!({}),
+        EventType::ChannelMessage => serde_json::json!({
+            "text": event.get("message").and_then(|m| m.get("text")).and_then(Value::as_str).unwrap_or_default(),
+            "message_type": str_of(&event, "message_type"),
+            "reply": event.get("reply").cloned().unwrap_or(Value::Null),
+            "channel_points_custom_reward_id": event.get("channel_points_custom_reward_id").cloned().unwrap_or(Value::Null),
+        }),
+        EventType::ChannelSubscribe => serde_json::json!({
+            "tier": event.get("tier").cloned().unwrap_or(Value::Null),
+            "is_gift": event.get("is_gift").cloned().unwrap_or(serde_json::json!(false)),
+        }),
+        EventType::ChannelResubscribe => serde_json::json!({
+            "text": event.get("message").and_then(|m| m.get("text")).and_then(Value::as_str).unwrap_or_default(),
+            "tier": event.get("tier").cloned().unwrap_or(Value::Null),
+            "cumulative_months": event.get("cumulative_months").cloned().unwrap_or(serde_json::json!(0)),
+            "streak_months": event.get("streak_months").cloned().unwrap_or(Value::Null),
+            "duration_months": event.get("duration_months").cloned().unwrap_or(serde_json::json!(0)),
+        }),
+        EventType::ChannelChatNotification => serde_json::json!({
+            "notice_type": str_of(&event, "notice_type"),
+            "system_message": str_of(&event, "system_message"),
+            "streak": event.get("watch_streak").and_then(|w| w.get("watch_streak_months")).cloned().unwrap_or(Value::Null),
+        }),
+    };
+
     Some(RetwitchEvent {
         event_type,
         user_id,
         user_login,
         user_name,
-        event,
+        event: projected,
         kind,
     })
 }
