@@ -18,17 +18,46 @@ fn init_tracing() {
 async fn main() {
     dotenvy::dotenv().ok();
     let Some(cmd) = std::env::args().nth(1) else {
-        eprintln!("usage: bot_twitch <getter|sender|worker|import-tokens [TOKEN_FILE] [CHANNEL_TOKEN_FILE]>");
+        eprintln!("usage: bot_twitch <getter|sender|worker|import-tokens [TOKEN_FILE] [CHANNEL_TOKEN_FILE]|import-commands [COMMAND_DIR]>");
         std::process::exit(2);
     };
     if !matches!(
         cmd.as_str(),
-        "getter" | "sender" | "worker" | "import-tokens"
+        "getter" | "sender" | "worker" | "import-tokens" | "import-commands"
     ) {
-        eprintln!("usage: bot_twitch <getter|sender|worker|import-tokens [TOKEN_FILE] [CHANNEL_TOKEN_FILE]>");
+        eprintln!("usage: bot_twitch <getter|sender|worker|import-tokens [TOKEN_FILE] [CHANNEL_TOKEN_FILE]|import-commands [COMMAND_DIR]>");
         std::process::exit(2);
     }
     init_tracing();
+    if cmd == "import-commands" {
+        let db_path = std::env::var("DB_PATH")
+            .ok()
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("/data/bot_twitch.db"));
+        let command_dir = std::env::args()
+            .nth(2)
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                PathBuf::from(std::env::var("COMMAND_DIR").unwrap_or_else(|_| "./commands/".into()))
+            });
+        let result = bot_twitch::db::open(&db_path)
+            .map_err(anyhow::Error::from)
+            .and_then(|conn| bot_twitch::commands::import_markdown(&conn, &command_dir));
+        match result {
+            Ok(count) => println!(
+                "commands imported into {}: {} from {}",
+                db_path.display(),
+                count,
+                command_dir.display()
+            ),
+            Err(e) => {
+                eprintln!("import-commands failed: {e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if cmd == "import-tokens" {
         let db_path = std::env::var("DB_PATH")
             .ok()
