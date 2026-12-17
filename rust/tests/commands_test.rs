@@ -28,7 +28,9 @@ async fn markdown_import_creates_and_updates_commands() {
     let n = import_markdown(&conn, &cmd_dir).unwrap();
     assert_eq!(n, 1);
     let body: String = conn
-        .query_row("SELECT body FROM commands WHERE name='!beer'", [], |r| r.get(0))
+        .query_row("SELECT body FROM commands WHERE name='!beer'", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert_eq!(body, "beer body");
 
@@ -36,7 +38,9 @@ async fn markdown_import_creates_and_updates_commands() {
     std::fs::write(cmd_dir.join("dotfiles.md"), "dots").unwrap();
     import_markdown(&conn, &cmd_dir).unwrap();
     let body: String = conn
-        .query_row("SELECT body FROM commands WHERE name='!beer'", [], |r| r.get(0))
+        .query_row("SELECT body FROM commands WHERE name='!beer'", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert_eq!(body, "updated body");
     let count: i64 = conn
@@ -54,8 +58,14 @@ async fn registry_matches_case_insensitively_and_returns_body() {
     let conn = db::open(&dir.path().join("bot.db")).unwrap();
     import_markdown(&conn, &cmd_dir).unwrap();
     let reg = CommandRegistry::load(&conn).unwrap();
-    assert_eq!(reg.run("!beer", &test_event()).await.as_deref(), Some("beer body"));
-    assert_eq!(reg.run("!Beer", &test_event()).await.as_deref(), Some("beer body"));
+    assert_eq!(
+        reg.run("!beer", &test_event()).await.as_deref(),
+        Some("beer body")
+    );
+    assert_eq!(
+        reg.run("!Beer", &test_event()).await.as_deref(),
+        Some("beer body")
+    );
     assert_eq!(reg.run("hello there", &test_event()).await, None);
     assert_eq!(reg.run("", &test_event()).await, None);
 }
@@ -99,5 +109,8 @@ async fn reload_picks_up_new_markdown_file() {
     std::fs::write(cmd_dir.join("src.md"), "sources").unwrap();
     import_markdown(&conn, &cmd_dir).unwrap();
     reg.reload(&conn).unwrap();
-    assert_eq!(reg.run("!src", &test_event()).await.as_deref(), Some("sources"));
+    assert_eq!(
+        reg.run("!src", &test_event()).await.as_deref(),
+        Some("sources")
+    );
 }

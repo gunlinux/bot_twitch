@@ -61,7 +61,9 @@ async fn follow_subscription_is_v2_with_moderator_condition() {
         .mount(&server)
         .await;
     let api = TwitchApi::new(manager(), server.uri()).unwrap();
-    api.create_sub_channel_follow("s1", "b1", "m1").await.unwrap();
+    api.create_sub_channel_follow("s1", "b1", "m1")
+        .await
+        .unwrap();
 }
 
 #[tokio::test]

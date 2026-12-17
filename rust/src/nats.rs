@@ -21,7 +21,9 @@ impl NatsBus {
 
     pub async fn publish_json<T: Serialize>(&self, subject: &str, message: &T) -> Result<()> {
         let bytes = serde_json::to_vec(message)?;
-        self.client.publish(subject.to_string(), bytes.into()).await?;
+        self.client
+            .publish(subject.to_string(), bytes.into())
+            .await?;
         self.client.flush().await?;
         Ok(())
     }

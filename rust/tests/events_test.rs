@@ -24,7 +24,10 @@ fn raid_message() {
     .unwrap();
     assert_eq!(ev.event_type, EventType::ChannelRaid);
     assert_eq!(ev.user_name, "Alice");
-    assert_eq!(ev.message().as_deref(), Some("Alice just raid channel with 42"));
+    assert_eq!(
+        ev.message().as_deref(),
+        Some("Alice just raid channel with 42")
+    );
 }
 
 #[test]

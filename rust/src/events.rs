@@ -54,13 +54,28 @@ impl EventType {
 
 #[derive(Debug, Clone)]
 enum KindData {
-    Raid { viewers: String },
-    CustomReward { title: String },
+    Raid {
+        viewers: String,
+    },
+    CustomReward {
+        title: String,
+    },
     Follow,
-    ChatMessage { text: String },
-    Subscribe { tier: String },
-    Resubscribe { tier: String, text: String },
-    WatchStreak { system_message: String, streak: String, text: String },
+    ChatMessage {
+        text: String,
+    },
+    Subscribe {
+        tier: String,
+    },
+    Resubscribe {
+        tier: String,
+        text: String,
+    },
+    WatchStreak {
+        system_message: String,
+        streak: String,
+        text: String,
+    },
 }
 
 #[derive(Debug, Clone)]

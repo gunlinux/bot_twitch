@@ -76,7 +76,10 @@ impl TwitchAuth {
                 .map_err(|_| TokenError::RetriesExhausted)?;
             let status = resp.status().as_u16();
             if status == 200 {
-                let body: Value = resp.json().await.map_err(|_| TokenError::RetriesExhausted)?;
+                let body: Value = resp
+                    .json()
+                    .await
+                    .map_err(|_| TokenError::RetriesExhausted)?;
                 let mut token: TokenResponse =
                     serde_json::from_value(body).map_err(|_| TokenError::RetriesExhausted)?;
                 token.last_updated = SystemTime::now()
@@ -103,10 +106,7 @@ impl TwitchAuth {
         Err(TokenError::RetriesExhausted)
     }
 
-    pub async fn refresh_token(
-        &self,
-        token: &TokenResponse,
-    ) -> Result<TokenResponse, TokenError> {
+    pub async fn refresh_token(&self, token: &TokenResponse) -> Result<TokenResponse, TokenError> {
         let params = vec![
             ("grant_type", "refresh_token".to_string()),
             ("client_id", self.client_id.clone()),

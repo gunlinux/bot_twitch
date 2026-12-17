@@ -36,7 +36,10 @@ impl<R: TokenRefresher + 'static> TwitchApi<R> {
         let token = self.token_manager.get_access_token().await?;
         Ok(vec![
             ("Authorization".into(), format!("Bearer {token}")),
-            ("Client-Id".into(), self.token_manager.client_id().to_string()),
+            (
+                "Client-Id".into(),
+                self.token_manager.client_id().to_string(),
+            ),
             ("Content-Type".into(), "application/json".into()),
         ])
     }
@@ -227,10 +230,7 @@ impl<R: TokenRefresher + 'static> TwitchApi<R> {
         });
         let mut backoff = 1.0_f64;
         for attempt in 0..4 {
-            let headers = self
-                .headers()
-                .await
-                .map_err(|_| TwitchAccessError)?;
+            let headers = self.headers().await.map_err(|_| TwitchAccessError)?;
             let mut req = self
                 .http
                 .post(format!("{}/chat/messages", self.api_base))

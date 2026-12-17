@@ -83,9 +83,15 @@ async fn non_message_event_with_message_is_notified() {
             event: None,
         },
     };
-    let out = handle_message(&mut reg, &conn, &dir.path().join("commands"), &msg, "gunlinux")
-        .await
-        .unwrap();
+    let out = handle_message(
+        &mut reg,
+        &conn,
+        &dir.path().join("commands"),
+        &msg,
+        "gunlinux",
+    )
+    .await
+    .unwrap();
     assert_eq!(out.message.as_deref(), Some("Carol followed channel"));
 }
 
@@ -105,7 +111,10 @@ async fn admin_reset_reloads_markdown_only_for_admin() {
     )
     .await;
     assert!(non_admin.is_none());
-    assert!(reg.run("!src", &bot_twitch::events::from_queue_text("u", "!src")).await.is_none());
+    assert!(reg
+        .run("!src", &bot_twitch::events::from_queue_text("u", "!src"))
+        .await
+        .is_none());
 
     let admin = handle_message(
         &mut reg,

@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -12,7 +11,6 @@ struct FakeSender {
     calls: Arc<Mutex<Vec<String>>>,
     refreshes: Arc<Mutex<u32>>,
     fail_first: bool,
-    outcomes: Arc<Mutex<HashMap<String, bool>>>,
 }
 
 impl MessageSender for FakeSender {
@@ -62,7 +60,10 @@ async fn rate_limiter_spaces_messages_per_channel() {
 
     let c2_start = tokio::time::Instant::now();
     limiter.wait("c2").await;
-    assert_eq!(tokio::time::Instant::now().duration_since(c2_start), Duration::ZERO);
+    assert_eq!(
+        tokio::time::Instant::now().duration_since(c2_start),
+        Duration::ZERO
+    );
 }
 
 #[tokio::test(start_paused = true)]

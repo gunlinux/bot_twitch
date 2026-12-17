@@ -153,34 +153,21 @@ pub async fn run(config: Config) -> Result<()> {
     }
     let manager = Arc::new(manager);
     let api = TwitchApi::new(manager.clone(), API_BASE)?;
-    let chat_sender = TwitchChatSender::new(
-        api,
-        manager,
-        config.owner_id.clone(),
-        config.bot_id.clone(),
-    );
+    let chat_sender =
+        TwitchChatSender::new(api, manager, config.owner_id.clone(), config.bot_id.clone());
     let sender = Arc::new(Sender::new(
         chat_sender,
         RateLimiter::new(MESSAGE_TIMEOUT),
         config.owner_id.clone(),
     ));
     let bus = NatsBus::connect(&config.nats_url).await?;
-    if let Err(e) = sender
-        .sender
-        .send_message("> sendbot rejoin chat")
-        .await
-    {
+    if let Err(e) = sender.sender.send_message("> sendbot rejoin chat").await {
         tracing::warn!("rejoin announce failed: {e}");
     }
     let handler_sender = sender.clone();
-    bus.consume(
-        OUT_STREAM,
-        OUT_CONSUMER,
-        OUT_SUBJECT,
-        move |msg| {
-            let sender = handler_sender.clone();
-            async move { sender.process(msg).await }
-        },
-    )
+    bus.consume(OUT_STREAM, OUT_CONSUMER, OUT_SUBJECT, move |msg| {
+        let sender = handler_sender.clone();
+        async move { sender.process(msg).await }
+    })
     .await
 }

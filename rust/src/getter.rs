@@ -50,13 +50,16 @@ async fn create_subs(
 ) -> Result<()> {
     match kind {
         ClientKind::Bot => {
-            api.create_sub_chat_message(session_id, owner_id, bot_id).await?;
-            api.create_sub_channel_follow(session_id, owner_id, bot_id).await?;
+            api.create_sub_chat_message(session_id, owner_id, bot_id)
+                .await?;
+            api.create_sub_channel_follow(session_id, owner_id, bot_id)
+                .await?;
             api.create_sub_channel_chat_notification(session_id, owner_id, bot_id)
                 .await?;
         }
         ClientKind::Channel => {
-            api.create_sub_channel_subscribe(session_id, owner_id).await?;
+            api.create_sub_channel_subscribe(session_id, owner_id)
+                .await?;
             api.create_sub_channel_raid(session_id, owner_id).await?;
             api.create_sub_custom_reward_redemption_add(session_id, owner_id)
                 .await?;
@@ -140,9 +143,7 @@ async fn run_client(
                     tracing::info!("session welcome {id}");
                     session_id = Some(id.clone());
                     if need_subs {
-                        if let Err(e) =
-                            create_subs(&api, &id, &owner_id, &bot_id, kind).await
-                        {
+                        if let Err(e) = create_subs(&api, &id, &owner_id, &bot_id, kind).await {
                             tracing::warn!("create subs failed: {e}");
                         }
                         match api.get_subs().await {
@@ -218,14 +219,13 @@ pub async fn run(config: Config) -> Result<()> {
 
     let bot_auth = TwitchAuth::new(&config.client_id, &config.client_secret);
     let bot_manager = make_token_manager(conn.clone(), "bot", &token_file, bot_auth)?;
-    let bot_manager = Arc::try_unwrap(bot_manager)
-        .map_err(|_| anyhow::anyhow!("bot token manager shared"))?;
+    let bot_manager =
+        Arc::try_unwrap(bot_manager).map_err(|_| anyhow::anyhow!("bot token manager shared"))?;
     refresh_on_start(&bot_manager).await?;
     let bot_manager = Arc::new(bot_manager);
 
     let channel_auth = TwitchAuth::new(&config.client_id, &config.client_secret);
-    let channel_manager =
-        make_token_manager(conn, "channel", &channel_token_file, channel_auth)?;
+    let channel_manager = make_token_manager(conn, "channel", &channel_token_file, channel_auth)?;
     let channel_manager = Arc::try_unwrap(channel_manager)
         .map_err(|_| anyhow::anyhow!("channel token manager shared"))?;
     refresh_on_start(&channel_manager).await?;

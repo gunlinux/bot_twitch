@@ -45,8 +45,5 @@ fn config_defaults_db_path() {
     set_env();
     std::env::remove_var("DB_PATH");
     let cfg = Config::from_env().unwrap();
-    assert_eq!(
-        cfg.db_path,
-        std::path::PathBuf::from("/data/bot_twitch.db")
-    );
+    assert_eq!(cfg.db_path, std::path::PathBuf::from("/data/bot_twitch.db"));
 }

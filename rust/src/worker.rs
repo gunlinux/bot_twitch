@@ -82,32 +82,27 @@ pub async fn run(config: Config) -> Result<()> {
     let handler_bus = bus.clone();
     let handler_state = state.clone();
     let handler_dir = command_dir.clone();
-    bus.consume(
-        EVENTS_STREAM,
-        EVENTS_CONSUMER,
-        EVENTS_SUBJECT,
-        move |msg| {
-            let state = handler_state.clone();
-            let dir = handler_dir.clone();
-            let bus = handler_bus.clone();
-            async move {
-                let out = {
-                    let mut guard = state.lock().await;
-                    let (conn, registry) = &mut *guard;
-                    handle_message(registry, conn, &dir, &msg, ADMIN).await
+    bus.consume(EVENTS_STREAM, EVENTS_CONSUMER, EVENTS_SUBJECT, move |msg| {
+        let state = handler_state.clone();
+        let dir = handler_dir.clone();
+        let bus = handler_bus.clone();
+        async move {
+            let out = {
+                let mut guard = state.lock().await;
+                let (conn, registry) = &mut *guard;
+                handle_message(registry, conn, &dir, &msg, ADMIN).await
+            };
+            if let Some(data) = out {
+                let outgoing = FQueueMessage {
+                    event: "mssg".into(),
+                    source: String::new(),
+                    data,
                 };
-                if let Some(data) = out {
-                    let outgoing = FQueueMessage {
-                        event: "mssg".into(),
-                        source: String::new(),
-                        data,
-                    };
-                    bus.publish_json(OUT_SUBJECT, &outgoing).await?;
-                }
-                Ok(())
+                bus.publish_json(OUT_SUBJECT, &outgoing).await?;
             }
-        },
-    )
+            Ok(())
+        }
+    })
     .await
 }
 
