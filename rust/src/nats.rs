@@ -6,6 +6,7 @@ use serde::Serialize;
 
 use crate::events::FQueueMessage;
 
+#[derive(Clone)]
 pub struct NatsBus {
     client: async_nats::Client,
     jetstream: async_nats::jetstream::Context,
