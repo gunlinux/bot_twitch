@@ -14,7 +14,20 @@ pub struct NatsBus {
 
 impl NatsBus {
     pub async fn connect(url: &str) -> Result<Self> {
-        let client = async_nats::connect(url).await?;
+        let parsed = url::Url::parse(url)?;
+        let host = parsed.host_str().unwrap_or("127.0.0.1");
+        let addr = match parsed.port() {
+            Some(port) => format!("{}://{host}:{port}", parsed.scheme()),
+            None => format!("{}://{host}", parsed.scheme()),
+        };
+        let mut options = async_nats::ConnectOptions::new();
+        if !parsed.username().is_empty() {
+            options = options.user_and_password(
+                parsed.username().to_string(),
+                parsed.password().unwrap_or("").to_string(),
+            );
+        }
+        let client = options.connect(&addr).await?;
         let jetstream = async_nats::jetstream::new(client.clone());
         Ok(Self { client, jetstream })
     }
