@@ -1,6 +1,6 @@
 #!/bin/bash
 # =============================================================================
-# bot_twitch — deploy the Python container image from Docker Hub.
+# bot_twitch — deploy the Rust container image from Docker Hub.
 #
 # Runs ON the server, invoked by .github/workflows/deploy.yml over SSH with
 # DEPLOY_TAG=<commit short SHA> exported. The image is built and pushed in CI

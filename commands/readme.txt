@@ -1,5 +1,4 @@
-place here commands in 
-!some = some.md
-it will be triggered than some one type !some in chat
+Commands now live in SQLite (/data/bot_twitch.db, `commands` table).
 
-
+Markdown files here remain the import seed: `bot_twitch worker` (and
+`bot_twitch import-commands`) upserts each `*.md` as `!<stem>`.

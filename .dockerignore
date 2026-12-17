@@ -1,13 +1,7 @@
 .git
 .github
-.venv
 .env
 *.log
 *.json
-.ruff_cache
-.pytest_cache
-__pycache__
 data
-tests
 docker-compose.yml
-Dockerfile
