@@ -6,3 +6,4 @@ pub mod twitch;
 pub mod events;
 pub mod auf;
 pub mod commands;
+pub mod nats;
