@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "aiohttp>=3.13.5",
-    "faststream[rabbit]>=0.6.7",
+    "faststream[nats]>=0.7.4",
     "marshmallow>=3.26.1",
     "pyright>=1.1.398",
     "python-dotenv>=1.0.1",

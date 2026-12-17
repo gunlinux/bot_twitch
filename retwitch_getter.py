@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from faststream.rabbit import RabbitBroker, RabbitExchange
+from faststream.nats import NatsBroker
 
 from retwitch.token.token_manager import TokenManager
 from retwitch.token.token_oauth import TwitchAuth
@@ -14,7 +14,7 @@ from retwitch.models.events import RetwitchEvent
 from retwitch import settings
 from retwitch.utils import logger_setup
 from retwitch.queue import retwitch_to_queue
-from requeue.fstream.publisher import Publisher
+from requeue.fstream.publisher import NatsPublisher, Publisher
 
 
 logger = logger_setup(__name__)
@@ -55,9 +55,10 @@ async def main():
     await channel_token_manager.refresh_token()
     channel_token_manager.save_real_token()
 
-    broker = RabbitBroker(settings.RABBIT_URL, virtualhost=settings.RABBIT_VHOST)
-    exch = RabbitExchange(settings.RABBIT_EXCHANGE)
-    publisher = Publisher(broker=broker, exchange=exch)
+    broker = NatsBroker(settings.NATS_URL)
+    publisher: Publisher = NatsPublisher(
+        broker=broker, subject=settings.TWITCH_EVENTS_SUBJECT
+    )
     handler = await init_process(publisher=publisher)
 
     bot = BotClient(

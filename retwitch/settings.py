@@ -1,19 +1,17 @@
 import os
 
 
-class _RabbitURLNotConfiguredError(RuntimeError):
+class _NatsURLNotConfiguredError(RuntimeError):
     def __init__(self) -> None:
-        super().__init__('RABBIT_URL is not configured — set it in .env or environment')
+        super().__init__('NATS_URL is not configured — set it in .env or environment')
 
 
 # fstream
 
-_rabbit_url = os.environ.get('RABBIT_URL')
-if not _rabbit_url:
-    raise _RabbitURLNotConfiguredError
-RABBIT_URL: str = _rabbit_url
-RABBIT_VHOST: str = os.environ.get('RABBIT_VHOST', 'gunlinux_bot')
-RABBIT_EXCHANGE: str = os.environ.get('RABBIT_EXCHANGE', 'twitch_getter')
+_nats_url = os.environ.get('NATS_URL')
+if not _nats_url:
+    raise _NatsURLNotConfiguredError
+NATS_URL: str = _nats_url
 
 # Retwitch
 RECLIENT_ID: str = os.environ.get('RECLIENT_ID', '')
@@ -28,7 +26,11 @@ COMMAND_DIR: str = os.environ.get('COMMAND_DIR', './commands/')
 scripts_path: str = 'local_events/scripts/'
 
 
-# QUEUES
-LOCAL_EVENTS = 'local_events'
-TWITCH_OUT = 'twitch_out'
-TWITCH_EVENTS = 'twitch_events'
+# NATS streams, subjects and consumers
+TWITCH_EVENTS_STREAM = 'TWITCH_EVENTS'
+TWITCH_EVENTS_SUBJECT = 'twitch.events'
+TWITCH_EVENTS_CONSUMER = 'twitch-worker'
+LOCAL_EVENTS_CONSUMER = 'local-client'
+TWITCH_OUT_STREAM = 'TWITCH_OUT'
+TWITCH_OUT_SUBJECT = 'twitch.out'
+TWITCH_OUT_CONSUMER = 'twitch-sender'

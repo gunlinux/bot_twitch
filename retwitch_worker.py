@@ -3,11 +3,11 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from faststream.rabbit import RabbitBroker
+from faststream.nats import NatsBroker
 
 from retwitch.handlers import RetwitchEventHandler
-from requeue.fstream.consumer import RabbitConsumer
-from requeue.sender.sender import Sender
+from requeue.fstream.consumer import NatsConsumer
+from requeue.sender.sender import NatsSender
 from retwitch.handlers import Command
 from commander.commands import auf
 from retwitch import settings
@@ -19,9 +19,9 @@ logger = logger_setup(__name__)
 
 
 async def main() -> None:
-    broker = RabbitBroker(settings.RABBIT_URL, virtualhost=settings.RABBIT_VHOST)
+    broker = NatsBroker(settings.NATS_URL)
 
-    sender = Sender(exchange_name=settings.TWITCH_OUT, broker=broker)
+    sender = NatsSender(subject_name=settings.TWITCH_OUT_SUBJECT, broker=broker)
     command_registry = CommandRegistry()
     retwitch_handler: RetwitchEventHandler = RetwitchEventHandler(
         command_registry=command_registry,
@@ -40,10 +40,12 @@ async def main() -> None:
         command_registry.register(command)
     await retwitch_handler.reload_raw_commands(None)
 
-    await RabbitConsumer(
+    await NatsConsumer(
         broker=broker,
         worker=retwitch_handler.on_message,
-        queue_name=settings.TWITCH_EVENTS,
+        stream=settings.TWITCH_EVENTS_STREAM,
+        consumer=settings.TWITCH_EVENTS_CONSUMER,
+        subject=settings.TWITCH_EVENTS_SUBJECT,
     ).consume()
 
 

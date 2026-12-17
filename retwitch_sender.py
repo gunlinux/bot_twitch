@@ -5,9 +5,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from faststream.rabbit import RabbitBroker
+from faststream.nats import NatsBroker
 from requeue.fstream.models import FQueueMessage
-from requeue.fstream.consumer import RabbitConsumer
+from requeue.fstream.consumer import NatsConsumer
 
 from retwitch.token.token_manager import TokenManager
 from retwitch.token.token_store import TokenStore
@@ -77,7 +77,7 @@ async def main():
     await token_manager.refresh_token()
     token_manager.save_real_token()
 
-    broker = RabbitBroker(settings.RABBIT_URL, virtualhost=settings.RABBIT_VHOST)
+    broker = NatsBroker(settings.NATS_URL)
     bot = SenderBotClient(
         token_manager=token_manager,
         user_id=settings.REBOT_ID,
@@ -85,8 +85,12 @@ async def main():
     )
     rate_limiter = ChannelRateLimiter()
     sender_consumer = SenderConsumer(bot=bot, rate_limiter=rate_limiter)
-    consumer = RabbitConsumer(
-        queue_name='twitch_out', broker=broker, worker=sender_consumer.process
+    consumer = NatsConsumer(
+        broker=broker,
+        worker=sender_consumer.process,
+        stream=settings.TWITCH_OUT_STREAM,
+        consumer=settings.TWITCH_OUT_CONSUMER,
+        subject=settings.TWITCH_OUT_SUBJECT,
     )
     await bot.send_message('> sendbot rejoin chat')
     await consumer.consume()

@@ -1,10 +1,10 @@
 import asyncio
 import sys
 
-from faststream.rabbit import RabbitBroker
+from faststream.nats import NatsBroker
 
 from retwitch import settings
-from requeue.sender.sender import Sender
+from requeue.sender.sender import NatsSender
 
 
 def usage() -> None:
@@ -17,9 +17,9 @@ async def main() -> None:
         sys.exit(1)
 
     mssg = sys.argv[1]
-    broker = RabbitBroker(settings.RABBIT_URL, virtualhost=settings.RABBIT_VHOST)
+    broker = NatsBroker(settings.NATS_URL)
 
-    sender = Sender(exchange_name=settings.TWITCH_OUT, broker=broker)
+    sender = NatsSender(subject_name=settings.TWITCH_OUT_SUBJECT, broker=broker)
     await sender.send_message(mssg)
 
 
