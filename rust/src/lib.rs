@@ -3,3 +3,4 @@ pub mod db;
 pub mod token;
 pub mod token_store;
 pub mod twitch;
+pub mod events;
