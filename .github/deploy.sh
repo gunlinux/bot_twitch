@@ -40,8 +40,8 @@ done
 
 # The Docker units read secrets from .env on the host. The secret stays on the
 # host, never in this repo.
-if ! grep -q '^RABBIT_URL=' .env; then
-    echo "ERROR: no RABBIT_URL in .env — add it before deploying." >&2
+if ! grep -q '^NATS_URL=' .env; then
+    echo "ERROR: no NATS_URL in .env — add it before deploying." >&2
     exit 1
 fi
 
