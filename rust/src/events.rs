@@ -245,3 +245,16 @@ pub fn retwitch_to_queue(retwitch_event: &RetwitchEvent, source: &str) -> FQueue
         },
     }
 }
+
+pub fn from_queue_text(user_name: &str, text: &str) -> RetwitchEvent {
+    RetwitchEvent {
+        event_type: EventType::ChannelMessage,
+        user_id: String::new(),
+        user_login: String::new(),
+        user_name: user_name.to_string(),
+        event: serde_json::json!({"text": text}),
+        kind: KindData::ChatMessage {
+            text: text.to_string(),
+        },
+    }
+}

@@ -8,3 +8,4 @@ pub mod auf;
 pub mod commands;
 pub mod nats;
 pub mod getter;
+pub mod worker;
