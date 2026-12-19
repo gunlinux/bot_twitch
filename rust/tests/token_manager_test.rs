@@ -4,7 +4,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use bot_twitch::db;
 use bot_twitch::token::{TokenError, TokenManager, TokenRefresher, TokenResponse};
 use bot_twitch::token_store::TokenStore;
-use tempfile::tempdir;
+
+mod common;
 
 fn now() -> f64 {
     SystemTime::now()
@@ -37,8 +38,10 @@ impl TokenRefresher for FakeAuth {
 
 #[tokio::test]
 async fn refreshes_when_close_to_expiry_and_persists() {
-    let dir = tempdir().unwrap();
-    let conn = Arc::new(Mutex::new(db::open(&dir.path().join("bot.db")).unwrap()));
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
+    let conn = db::open(&db.url).await.unwrap();
     let store = TokenStore::new(conn, "bot");
     store
         .save(&TokenResponse {
@@ -48,15 +51,16 @@ async fn refreshes_when_close_to_expiry_and_persists() {
             refresh_token: "r1".into(),
             last_updated: now() - 95_000.0,
         })
+        .await
         .unwrap();
     let auth = FakeAuth {
         calls: Arc::new(Mutex::new(0)),
     };
     let mut manager = TokenManager::new(store.clone(), auth.clone());
-    manager.load_real_token().unwrap();
+    manager.load_real_token().await.unwrap();
     assert_eq!(manager.get_access_token().await.unwrap(), "fresh");
     assert_eq!(*auth.calls.lock().unwrap(), 1);
-    assert_eq!(store.load().unwrap().unwrap().access_token, "fresh");
+    assert_eq!(store.load().await.unwrap().unwrap().access_token, "fresh");
 
     assert_eq!(manager.get_access_token().await.unwrap(), "fresh");
     assert_eq!(*auth.calls.lock().unwrap(), 1);
@@ -64,8 +68,10 @@ async fn refreshes_when_close_to_expiry_and_persists() {
 
 #[tokio::test]
 async fn keeps_token_when_not_close_to_expiry() {
-    let dir = tempdir().unwrap();
-    let conn = Arc::new(Mutex::new(db::open(&dir.path().join("bot.db")).unwrap()));
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
+    let conn = db::open(&db.url).await.unwrap();
     let store = TokenStore::new(conn, "bot");
     store
         .save(&TokenResponse {
@@ -75,12 +81,13 @@ async fn keeps_token_when_not_close_to_expiry() {
             refresh_token: "r1".into(),
             last_updated: now(),
         })
+        .await
         .unwrap();
     let auth = FakeAuth {
         calls: Arc::new(Mutex::new(0)),
     };
     let mut manager = TokenManager::new(store.clone(), auth.clone());
-    manager.load_real_token().unwrap();
+    manager.load_real_token().await.unwrap();
     assert_eq!(manager.get_access_token().await.unwrap(), "good");
     assert_eq!(*auth.calls.lock().unwrap(), 0);
 }

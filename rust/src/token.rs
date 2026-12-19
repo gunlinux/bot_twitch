@@ -63,20 +63,20 @@ impl<R: TokenRefresher> TokenManager<R> {
         self.refresher.client_id()
     }
 
-    pub fn load_real_token(&mut self) -> Result<()> {
-        let token = self.store.load()?;
+    pub async fn load_real_token(&mut self) -> Result<()> {
+        let token = self.store.load().await?;
         if let Ok(mut guard) = self.token.try_lock() {
             *guard = token;
         }
         Ok(())
     }
 
-    pub fn save_real_token(&self) -> Result<()> {
+    pub async fn save_real_token(&self) -> Result<()> {
         let guard = self.token.try_lock();
         match guard {
             Ok(g) => {
                 if let Some(t) = g.as_ref() {
-                    self.store.save(t)?;
+                    self.store.save(t).await?;
                 }
                 Ok(())
             }
@@ -95,7 +95,7 @@ impl<R: TokenRefresher> TokenManager<R> {
             .refresh_token(&current)
             .await
             .map_err(|e| anyhow!(e))?;
-        self.store.save(&fresh)?;
+        self.store.save(&fresh).await?;
         *guard = Some(fresh);
         Ok(())
     }
@@ -114,7 +114,7 @@ impl<R: TokenRefresher> TokenManager<R> {
                 .refresh_token(&current)
                 .await
                 .map_err(|e| anyhow!(e))?;
-            self.store.save(&fresh)?;
+            self.store.save(&fresh).await?;
             let access = fresh.access_token.clone();
             *guard = Some(fresh);
             return Ok(access);

@@ -1,35 +1,46 @@
-use std::path::Path;
+use std::ops::Deref;
+use std::sync::Arc;
 
-use rusqlite::Connection;
+use tokio_postgres::{Client, NoTls};
 
-pub fn open(path: &Path) -> rusqlite::Result<Connection> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            let _ = std::fs::create_dir_all(parent);
-        }
+#[derive(Clone)]
+pub struct DbClient(Arc<Client>);
+
+impl Deref for DbClient {
+    type Target = Client;
+
+    fn deref(&self) -> &Client {
+        &self.0
     }
-    let conn = Connection::open(path)?;
-    conn.pragma_update(None, "busy_timeout", 5000)?;
-    conn.pragma_update(None, "journal_mode", "WAL")?;
-    conn.pragma_update(None, "foreign_keys", "ON")?;
-    migrate(&conn)?;
-    Ok(conn)
 }
 
-fn migrate(conn: &Connection) -> rusqlite::Result<()> {
-    conn.execute_batch(
+pub async fn open(database_url: &str) -> Result<DbClient, tokio_postgres::Error> {
+    let (client, connection) = tokio_postgres::connect(database_url, NoTls).await?;
+    tokio::spawn(async move {
+        if let Err(e) = connection.await {
+            tracing::warn!("postgres connection closed: {e}");
+        }
+    });
+    let client = DbClient(Arc::new(client));
+    migrate(&client).await?;
+    Ok(client)
+}
+
+pub async fn migrate(conn: &Client) -> Result<(), tokio_postgres::Error> {
+    conn.batch_execute(
         "CREATE TABLE IF NOT EXISTS commands (
             name TEXT PRIMARY KEY,
             body TEXT NOT NULL,
-            updated_at INTEGER NOT NULL
+            updated_at BIGINT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS tokens (
             name TEXT PRIMARY KEY,
             access_token TEXT NOT NULL,
             refresh_token TEXT NOT NULL DEFAULT '',
-            expires_in INTEGER NOT NULL,
+            expires_in BIGINT NOT NULL,
             token_type TEXT NOT NULL,
-            last_updated REAL NOT NULL
+            last_updated DOUBLE PRECISION NOT NULL
         );",
     )
+    .await
 }

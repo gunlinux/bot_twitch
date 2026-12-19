@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Result;
@@ -27,17 +27,17 @@ enum ClientKind {
     Channel,
 }
 
-fn make_token_manager(
-    conn: Arc<Mutex<rusqlite::Connection>>,
+async fn make_token_manager(
+    conn: crate::db::DbClient,
     name: &'static str,
     token_file: &str,
     auth: TwitchAuth,
 ) -> Result<Arc<TokenManager<TwitchAuth>>> {
     let store = TokenStore::new(conn, name);
     let path = std::path::Path::new(token_file);
-    store.import_json_if_absent(path)?;
+    store.import_json_if_absent(path).await?;
     let mut manager = TokenManager::new(store, auth);
-    manager.load_real_token()?;
+    manager.load_real_token().await?;
     Ok(Arc::new(manager))
 }
 
@@ -216,20 +216,21 @@ async fn run_client(
 }
 
 pub async fn run(config: Config) -> Result<()> {
-    let conn = Arc::new(Mutex::new(db::open(&config.db_path)?));
+    let conn = db::open(&config.database_url).await?;
     let token_file = std::env::var("TOKEN_FILE").unwrap_or_else(|_| "tokens.json".into());
     let channel_token_file =
         std::env::var("CHANNEL_TOKEN_FILE").unwrap_or_else(|_| "channels_tokens.json".into());
 
     let bot_auth = TwitchAuth::new(&config.client_id, &config.client_secret);
-    let bot_manager = make_token_manager(conn.clone(), "bot", &token_file, bot_auth)?;
+    let bot_manager = make_token_manager(conn.clone(), "bot", &token_file, bot_auth).await?;
     let bot_manager =
         Arc::try_unwrap(bot_manager).map_err(|_| anyhow::anyhow!("bot token manager shared"))?;
     refresh_on_start(&bot_manager).await?;
     let bot_manager = Arc::new(bot_manager);
 
     let channel_auth = TwitchAuth::new(&config.client_id, &config.client_secret);
-    let channel_manager = make_token_manager(conn, "channel", &channel_token_file, channel_auth)?;
+    let channel_manager =
+        make_token_manager(conn, "channel", &channel_token_file, channel_auth).await?;
     let channel_manager = Arc::try_unwrap(channel_manager)
         .map_err(|_| anyhow::anyhow!("channel token manager shared"))?;
     refresh_on_start(&channel_manager).await?;

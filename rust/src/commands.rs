@@ -2,7 +2,7 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::Result;
-use rusqlite::{params, Connection};
+use tokio_postgres::Client;
 
 use crate::auf::auf;
 use crate::events::RetwitchEvent;
@@ -25,7 +25,7 @@ pub struct CommandRegistry {
 }
 
 impl CommandRegistry {
-    pub fn load(conn: &Connection) -> Result<Self> {
+    pub async fn load(conn: &Client) -> Result<Self> {
         let mut entries = Vec::new();
         entries.push(CommandEntry {
             name: "$reset".into(),
@@ -45,21 +45,23 @@ impl CommandRegistry {
                 kind: CommandKind::Auf,
             });
         }
-        let mut stmt = conn.prepare("SELECT name, body FROM commands ORDER BY updated_at, name")?;
-        let rows = stmt.query_map([], |r| {
-            Ok(CommandEntry {
-                name: r.get(0)?,
-                kind: CommandKind::Static(r.get(1)?),
-            })
-        })?;
+        let rows = conn
+            .query(
+                "SELECT name, body FROM commands ORDER BY updated_at, name",
+                &[],
+            )
+            .await?;
         for row in rows {
-            entries.push(row?);
+            entries.push(CommandEntry {
+                name: row.get(0),
+                kind: CommandKind::Static(row.get(1)),
+            });
         }
         Ok(Self { entries })
     }
 
-    pub fn reload(&mut self, conn: &Connection) -> Result<()> {
-        *self = Self::load(conn)?;
+    pub async fn reload(&mut self, conn: &Client) -> Result<()> {
+        *self = Self::load(conn).await?;
         Ok(())
     }
 
@@ -83,7 +85,7 @@ impl CommandRegistry {
     }
 }
 
-pub fn import_markdown(conn: &Connection, dir: &Path) -> Result<usize> {
+pub async fn import_markdown(conn: &Client, dir: &Path) -> Result<usize> {
     let mut count = 0;
     if !dir.exists() {
         return Ok(0);
@@ -103,10 +105,11 @@ pub fn import_markdown(conn: &Connection, dir: &Path) -> Result<usize> {
         };
         let body = std::fs::read_to_string(&path)?;
         conn.execute(
-            "INSERT INTO commands(name, body, updated_at) VALUES(?1, ?2, ?3) \
-             ON CONFLICT(name) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at",
-            params![format!("!{stem}"), body, now],
-        )?;
+            "INSERT INTO commands(name, body, updated_at) VALUES($1, $2, $3) \
+             ON CONFLICT(name) DO UPDATE SET body=EXCLUDED.body, updated_at=EXCLUDED.updated_at",
+            &[&format!("!{stem}"), &body, &now],
+        )
+        .await?;
         count += 1;
     }
     Ok(count)

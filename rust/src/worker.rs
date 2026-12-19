@@ -2,8 +2,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use anyhow::Result;
-use rusqlite::Connection;
 use tokio::sync::Mutex;
+use tokio_postgres::Client;
 
 use crate::commands::{import_markdown, CommandKind, CommandRegistry};
 use crate::config::Config;
@@ -31,7 +31,7 @@ fn mssg_event(message: String) -> FQueueEvent {
 
 pub async fn handle_message(
     registry: &mut CommandRegistry,
-    conn: &Connection,
+    conn: &Client,
     command_dir: &Path,
     msg: &FQueueMessage,
     admin: &str,
@@ -51,10 +51,10 @@ pub async fn handle_message(
                 return None;
             }
             if is_reload {
-                if let Err(e) = import_markdown(conn, command_dir) {
+                if let Err(e) = import_markdown(conn, command_dir).await {
                     tracing::warn!("command import failed: {e}");
                 }
-                if let Err(e) = registry.reload(conn) {
+                if let Err(e) = registry.reload(conn).await {
                     tracing::warn!("command reload failed: {e}");
                 }
             }
@@ -83,9 +83,9 @@ pub async fn handle_message(
 }
 
 pub async fn run(config: Config) -> Result<()> {
-    let conn = db::open(&config.db_path)?;
-    import_markdown(&conn, &config.command_dir)?;
-    let registry = CommandRegistry::load(&conn)?;
+    let conn = db::open(&config.database_url).await?;
+    import_markdown(&conn, &config.command_dir).await?;
+    let registry = CommandRegistry::load(&conn).await?;
     let bus = NatsBus::connect(&config.nats_url).await?;
     let state = Arc::new(Mutex::new((conn, registry)));
     let command_dir = config.command_dir.clone();
@@ -101,7 +101,7 @@ pub async fn run(config: Config) -> Result<()> {
             let out = {
                 let mut guard = state.lock().await;
                 let (conn, registry) = &mut *guard;
-                handle_message(registry, conn, &dir, &msg, ADMIN).await
+                handle_message(registry, &*conn, &dir, &msg, ADMIN).await
             };
             if let Some(data) = out {
                 let outgoing = FQueueMessage {

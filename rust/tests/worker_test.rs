@@ -1,10 +1,12 @@
 use std::path::Path;
 
 use bot_twitch::commands::{import_markdown, CommandRegistry};
-use bot_twitch::db;
+use bot_twitch::db::{self, DbClient};
 use bot_twitch::events::{FQueueEvent, FQueueMessage};
 use bot_twitch::worker::handle_message;
 use tempfile::tempdir;
+
+mod common;
 
 fn chat_msg(text: &str, user: &str) -> FQueueMessage {
     FQueueMessage {
@@ -22,20 +24,23 @@ fn chat_msg(text: &str, user: &str) -> FQueueMessage {
     }
 }
 
-fn setup(dir: &Path) -> (rusqlite::Connection, CommandRegistry) {
+async fn setup(dir: &Path, database_url: &str) -> (DbClient, CommandRegistry) {
     let cmd_dir = dir.join("commands");
     std::fs::create_dir_all(&cmd_dir).unwrap();
     std::fs::write(cmd_dir.join("beer.md"), "beer body").unwrap();
-    let conn = db::open(&dir.join("bot.db")).unwrap();
-    import_markdown(&conn, &cmd_dir).unwrap();
-    let reg = CommandRegistry::load(&conn).unwrap();
+    let conn = db::open(database_url).await.unwrap();
+    import_markdown(&conn, &cmd_dir).await.unwrap();
+    let reg = CommandRegistry::load(&conn).await.unwrap();
     (conn, reg)
 }
 
 #[tokio::test]
 async fn chat_command_returns_reply_message() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
-    let (conn, mut reg) = setup(dir.path());
+    let (conn, mut reg) = setup(dir.path(), &db.url).await;
     let out = handle_message(
         &mut reg,
         &conn,
@@ -53,8 +58,11 @@ async fn chat_command_returns_reply_message() {
 
 #[tokio::test]
 async fn unknown_chat_text_produces_no_reply() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
-    let (conn, mut reg) = setup(dir.path());
+    let (conn, mut reg) = setup(dir.path(), &db.url).await;
     let out = handle_message(
         &mut reg,
         &conn,
@@ -68,8 +76,11 @@ async fn unknown_chat_text_produces_no_reply() {
 
 #[tokio::test]
 async fn non_message_event_with_message_is_notified() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
-    let (conn, mut reg) = setup(dir.path());
+    let (conn, mut reg) = setup(dir.path(), &db.url).await;
     let msg = FQueueMessage {
         event: "CHANNEL_FOLLOW".into(),
         source: "retwitch_getter".into(),
@@ -97,8 +108,11 @@ async fn non_message_event_with_message_is_notified() {
 
 #[tokio::test]
 async fn admin_reset_reloads_markdown_only_for_admin() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
-    let (conn, mut reg) = setup(dir.path());
+    let (conn, mut reg) = setup(dir.path(), &db.url).await;
     let cmd_dir = dir.path().join("commands");
     std::fs::write(cmd_dir.join("src.md"), "sources").unwrap();
 
@@ -135,8 +149,11 @@ async fn admin_reset_reloads_markdown_only_for_admin() {
 
 #[tokio::test]
 async fn unknown_event_type_with_message_is_not_forwarded() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
-    let (conn, mut reg) = setup(dir.path());
+    let (conn, mut reg) = setup(dir.path(), &db.url).await;
     let msg = FQueueMessage {
         event: "SOMETHING_FOREIGN".into(),
         source: "other".into(),

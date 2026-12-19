@@ -4,6 +4,7 @@ pub mod config;
 pub mod db;
 pub mod events;
 pub mod getter;
+pub mod migrate;
 pub mod nats;
 pub mod sender;
 pub mod token;

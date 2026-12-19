@@ -4,6 +4,8 @@ use bot_twitch::events::create_event_from_subevent;
 use serde_json::json;
 use tempfile::tempdir;
 
+mod common;
+
 fn test_event() -> bot_twitch::events::RetwitchEvent {
     create_event_from_subevent(&json!({
         "metadata": {"subscription_type": "channel.chat.message"},
@@ -19,45 +21,53 @@ fn test_event() -> bot_twitch::events::RetwitchEvent {
 
 #[tokio::test]
 async fn markdown_import_creates_and_updates_commands() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
     let cmd_dir = dir.path().join("commands");
     std::fs::create_dir_all(&cmd_dir).unwrap();
     std::fs::write(cmd_dir.join("beer.md"), "beer body").unwrap();
     std::fs::write(cmd_dir.join("readme.txt"), "ignored").unwrap();
-    let conn = db::open(&dir.path().join("bot.db")).unwrap();
-    let n = import_markdown(&conn, &cmd_dir).unwrap();
+    let conn = db::open(&db.url).await.unwrap();
+    let n = import_markdown(&conn, &cmd_dir).await.unwrap();
     assert_eq!(n, 1);
-    let body: String = conn
-        .query_row("SELECT body FROM commands WHERE name='!beer'", [], |r| {
-            r.get(0)
-        })
+    let row = conn
+        .query_one("SELECT body FROM commands WHERE name='!beer'", &[])
+        .await
         .unwrap();
+    let body: String = row.get(0);
     assert_eq!(body, "beer body");
 
     std::fs::write(cmd_dir.join("beer.md"), "updated body").unwrap();
     std::fs::write(cmd_dir.join("dotfiles.md"), "dots").unwrap();
-    import_markdown(&conn, &cmd_dir).unwrap();
+    import_markdown(&conn, &cmd_dir).await.unwrap();
     let body: String = conn
-        .query_row("SELECT body FROM commands WHERE name='!beer'", [], |r| {
-            r.get(0)
-        })
-        .unwrap();
+        .query_one("SELECT body FROM commands WHERE name='!beer'", &[])
+        .await
+        .unwrap()
+        .get(0);
     assert_eq!(body, "updated body");
     let count: i64 = conn
-        .query_row("SELECT count(*) FROM commands", [], |r| r.get(0))
-        .unwrap();
+        .query_one("SELECT count(*) FROM commands", &[])
+        .await
+        .unwrap()
+        .get(0);
     assert_eq!(count, 2);
 }
 
 #[tokio::test]
 async fn registry_matches_case_insensitively_and_returns_body() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
     let cmd_dir = dir.path().join("commands");
     std::fs::create_dir_all(&cmd_dir).unwrap();
     std::fs::write(cmd_dir.join("beer.md"), "beer body").unwrap();
-    let conn = db::open(&dir.path().join("bot.db")).unwrap();
-    import_markdown(&conn, &cmd_dir).unwrap();
-    let reg = CommandRegistry::load(&conn).unwrap();
+    let conn = db::open(&db.url).await.unwrap();
+    import_markdown(&conn, &cmd_dir).await.unwrap();
+    let reg = CommandRegistry::load(&conn).await.unwrap();
     assert_eq!(
         reg.run("!beer", &test_event()).await.as_deref(),
         Some("beer body")
@@ -72,9 +82,11 @@ async fn registry_matches_case_insensitively_and_returns_body() {
 
 #[tokio::test]
 async fn static_auf_command_generates_song() {
-    let dir = tempdir().unwrap();
-    let conn = db::open(&dir.path().join("bot.db")).unwrap();
-    let reg = CommandRegistry::load(&conn).unwrap();
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
+    let conn = db::open(&db.url).await.unwrap();
+    let reg = CommandRegistry::load(&conn).await.unwrap();
     let out = reg.run("!ауф", &test_event()).await.unwrap();
     assert!(out.starts_with("@Dave Воистину "), "got {out}");
     let rest = out.strip_prefix("@Dave Воистину ").unwrap();
@@ -87,9 +99,11 @@ async fn static_auf_command_generates_song() {
 
 #[tokio::test]
 async fn admin_commands_are_registered() {
-    let dir = tempdir().unwrap();
-    let conn = db::open(&dir.path().join("bot.db")).unwrap();
-    let reg = CommandRegistry::load(&conn).unwrap();
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
+    let conn = db::open(&db.url).await.unwrap();
+    let reg = CommandRegistry::load(&conn).await.unwrap();
     for name in ["$reset", "$reload"] {
         let entry = reg.get_command(name).expect("admin command registered");
         assert!(matches!(entry.kind, CommandKind::AdminReload));
@@ -98,17 +112,20 @@ async fn admin_commands_are_registered() {
 
 #[tokio::test]
 async fn reload_picks_up_new_markdown_file() {
+    let Some(db) = common::scratch_db().await else {
+        return;
+    };
     let dir = tempdir().unwrap();
     let cmd_dir = dir.path().join("commands");
     std::fs::create_dir_all(&cmd_dir).unwrap();
     std::fs::write(cmd_dir.join("beer.md"), "beer body").unwrap();
-    let conn = db::open(&dir.path().join("bot.db")).unwrap();
-    import_markdown(&conn, &cmd_dir).unwrap();
-    let mut reg = CommandRegistry::load(&conn).unwrap();
+    let conn = db::open(&db.url).await.unwrap();
+    import_markdown(&conn, &cmd_dir).await.unwrap();
+    let mut reg = CommandRegistry::load(&conn).await.unwrap();
     assert!(reg.run("!src", &test_event()).await.is_none());
     std::fs::write(cmd_dir.join("src.md"), "sources").unwrap();
-    import_markdown(&conn, &cmd_dir).unwrap();
-    reg.reload(&conn).unwrap();
+    import_markdown(&conn, &cmd_dir).await.unwrap();
+    reg.reload(&conn).await.unwrap();
     assert_eq!(
         reg.run("!src", &test_event()).await.as_deref(),
         Some("sources")

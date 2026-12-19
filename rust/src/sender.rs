@@ -141,13 +141,15 @@ impl<R: TokenRefresher + 'static> MessageSender for TwitchChatSender<R> {
 }
 
 pub async fn run(config: Config) -> Result<()> {
-    let conn = std::sync::Arc::new(std::sync::Mutex::new(db::open(&config.db_path)?));
+    let conn = db::open(&config.database_url).await?;
     let token_file = std::env::var("TOKEN_FILE").unwrap_or_else(|_| "tokens.json".into());
     let store = TokenStore::new(conn, "bot");
-    store.import_json_if_absent(std::path::Path::new(&token_file))?;
+    store
+        .import_json_if_absent(std::path::Path::new(&token_file))
+        .await?;
     let auth = TwitchAuth::new(&config.client_id, &config.client_secret);
     let mut manager = TokenManager::new(store, auth);
-    manager.load_real_token()?;
+    manager.load_real_token().await?;
     if let Err(e) = manager.refresh_token().await {
         tracing::warn!("initial token refresh error: {e}");
     }

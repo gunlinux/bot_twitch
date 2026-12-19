@@ -44,6 +44,10 @@ if ! grep -q '^NATS_URL=' .env; then
     echo "ERROR: no NATS_URL in .env — add it before deploying." >&2
     exit 1
 fi
+if ! grep -qi '^DATABASE_URL=' .env; then
+    echo "ERROR: no DATABASE_URL in .env — add it before deploying." >&2
+    exit 1
+fi
 
 # docker --env-file does NOT strip quotes (unlike systemd EnvironmentFile);
 # normalize any KEY="value" lines so the container gets clean env.
